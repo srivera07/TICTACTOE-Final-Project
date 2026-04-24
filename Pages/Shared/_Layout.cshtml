@@ -1,0 +1,65 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - TicTacToeWeb</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 10px;
+            border-top: 1px solid #ccc;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-light bg-light border-bottom mb-3">
+            <div class="container">
+                <a class="navbar-brand" href="/">TicTacToeWeb</a>
+                <div>
+                    <a class="nav-link d-inline" href="/">Home</a>
+                    <a class="nav-link d-inline" href="/Privacy">Privacy</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="game-wrapper">
+            @RenderBody()
+        </div>
+    </main>
+
+    <footer>
+        © 2025 - TicTacToeWeb
+    </footer>
+</body>
+</html>

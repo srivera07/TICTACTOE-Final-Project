@@ -1,0 +1,342 @@
+﻿@page
+@model IndexModel
+
+<div class="card">
+
+    <h1>Tic Tac Toe</h1>
+    <p class="subtitle">Play against a friend or challenge the computer</p>
+
+    <div class="setup">
+        <input id="playerX" placeholder="Player X name" />
+        <input id="playerO" placeholder="Player O name" />
+
+        <select id="mode">
+            <option value="pvp">2 Player</option>
+            <option value="ai">Vs Computer</option>
+        </select>
+
+        <select id="difficulty">
+            <option value="easy">Easy AI</option>
+            <option value="medium">Medium AI</option>
+            <option value="hard">Hard AI (Unbeatable)</option>
+        </select>
+    </div>
+
+    <button onclick="startGame()">Start Game</button>
+
+    <h2 id="status">Click Start Game</h2>
+    <h3 id="score">X: 0 | O: 0</h3>
+
+    <div id="board">
+        @for (int i = 0; i < 9; i++)
+        {
+            <button class="cell" onclick="makeMove(this, @i)"></button>
+        }
+    </div>
+
+    <button onclick="resetGame()">Reset</button>
+
+</div>
+
+<style>
+body {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    font-family: 'Segoe UI', sans-serif;
+    color: white;
+}
+
+.card {
+    background: rgba(255,255,255,0.1);
+    padding: 25px 35px;
+    border-radius: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    text-align: center;
+    backdrop-filter: blur(10px);
+}
+
+.subtitle {
+    opacity: 0.85;
+    margin-bottom: 10px;
+}
+
+.setup input, .setup select {
+    padding: 8px;
+    margin: 5px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+#board {
+    display: grid;
+    grid-template-columns: repeat(3, 90px);
+    gap: 12px;
+    margin: 20px 0;
+    justify-content: center;
+}
+
+.cell {
+    width: 90px;
+    height: 90px;
+    font-size: 32px;
+    font-weight: bold;
+    border-radius: 15px;
+    border: none;
+    background: rgba(255,255,255,0.15);
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.cell:hover {
+    background: rgba(255,255,255,0.25);
+    transform: scale(1.05);
+}
+
+.cell:active {
+    transform: scale(0.95);
+}
+
+button {
+    border: none;
+    border-radius: 10px;
+    padding: 10px 20px;
+    margin-top: 10px;
+    background: white;
+    color: #333;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #f0f0f0;
+}
+</style>
+
+<script>
+let currentPlayer = "X";
+let gameOver = false;
+let scoreX = 0;
+let scoreO = 0;
+
+let playerXName = "Player X";
+let playerOName = "Player O";
+let vsAI = false;
+let difficulty = "easy";
+
+function startGame() {
+    playerXName = document.getElementById("playerX").value || "Player X";
+    playerOName = document.getElementById("playerO").value || "Player O";
+
+    let mode = document.getElementById("mode").value;
+    vsAI = (mode === "ai");
+
+    difficulty = document.getElementById("difficulty").value;
+
+    resetGame();
+    updateStatus();
+}
+
+function makeMove(button, index) {
+    if (button.innerText !== "" || gameOver) return;
+
+    button.innerText = currentPlayer;
+
+    if (currentPlayer === "X") {
+        button.style.color = "#00e5ff";
+    } else {
+        button.style.color = "#ff4d6d";
+    }
+
+    if (checkWin()) {
+        highlightWin();
+        updateScore();
+        document.getElementById("status").innerText =
+            (currentPlayer === "X" ? playerXName : playerOName) + " Wins!";
+        gameOver = true;
+        return;
+    }
+
+    if (isDraw()) {
+        document.getElementById("status").innerText = "It's a Draw!";
+        gameOver = true;
+        return;
+    }
+
+    switchPlayer();
+    updateStatus();
+
+    if (vsAI && currentPlayer === "O" && !gameOver) {
+        setTimeout(aiMove, 400);
+    }
+}
+
+function aiMove() {
+    let move;
+
+    if (difficulty === "easy") {
+        move = getRandomMove();
+    } else if (difficulty === "medium") {
+        move = getRandomMove();
+    } else {
+        move = getBestMove(); // HARD AI
+    }
+
+    const cells = document.querySelectorAll(".cell");
+    makeMove(cells[move], move);
+}
+
+function getRandomMove() {
+    const cells = document.querySelectorAll(".cell");
+    let empty = [];
+
+    cells.forEach((cell, i) => {
+        if (cell.innerText === "") empty.push(i);
+    });
+
+    return empty[Math.floor(Math.random() * empty.length)];
+}
+
+/* ===== MINIMAX AI ===== */
+
+function getBestMove() {
+    const cells = document.querySelectorAll(".cell");
+    let bestScore = -Infinity;
+    let move = -1;
+
+    for (let i = 0; i < cells.length; i++) {
+        if (cells[i].innerText === "") {
+            cells[i].innerText = "O";
+            let score = minimax(cells, 0, false);
+            cells[i].innerText = "";
+
+            if (score > bestScore) {
+                bestScore = score;
+                move = i;
+            }
+        }
+    }
+    return move;
+}
+
+function minimax(cells, depth, isMaximizing) {
+    let result = evaluateBoard(cells);
+
+    if (result !== null) return result;
+
+    if (isMaximizing) {
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerText === "") {
+                cells[i].innerText = "O";
+                let score = minimax(cells, depth + 1, false);
+                cells[i].innerText = "";
+                bestScore = Math.max(score, bestScore);
+            }
+        }
+        return bestScore;
+    } else {
+        let bestScore = Infinity;
+
+        for (let i = 0; i < cells.length; i++) {
+            if (cells[i].innerText === "") {
+                cells[i].innerText = "X";
+                let score = minimax(cells, depth + 1, true);
+                cells[i].innerText = "";
+                bestScore = Math.min(score, bestScore);
+            }
+        }
+        return bestScore;
+    }
+}
+
+function evaluateBoard(cells) {
+    const patterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    for (let pattern of patterns) {
+        const [a,b,c] = pattern;
+        if (cells[a].innerText !== "" &&
+            cells[a].innerText === cells[b].innerText &&
+            cells[a].innerText === cells[c].innerText) {
+
+            if (cells[a].innerText === "O") return 10;
+            if (cells[a].innerText === "X") return -10;
+        }
+    }
+
+    if ([...cells].every(cell => cell.innerText !== "")) return 0;
+
+    return null;
+}
+
+/* ===================== */
+
+function switchPlayer() {
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+}
+
+function updateStatus() {
+    document.getElementById("status").innerText =
+        (currentPlayer === "X" ? playerXName : playerOName) + "'s Turn";
+}
+
+function checkWin() {
+    const cells = document.querySelectorAll(".cell");
+
+    const patterns = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+    ];
+
+    for (let pattern of patterns) {
+        const [a,b,c] = pattern;
+        if (cells[a].innerText !== "" &&
+            cells[a].innerText === cells[b].innerText &&
+            cells[a].innerText === cells[c].innerText) {
+
+            window.winningPattern = pattern;
+            return true;
+        }
+    }
+    return false;
+}
+
+function highlightWin() {
+    const cells = document.querySelectorAll(".cell");
+    winningPattern.forEach(i => {
+        cells[i].style.backgroundColor = "#00ffb3";
+        cells[i].style.color = "#000";
+    });
+}
+
+function updateScore() {
+    if (currentPlayer === "X") scoreX++;
+    else scoreO++;
+
+    document.getElementById("score").innerText = `X: ${scoreX} | O: ${scoreO}`;
+}
+
+function isDraw() {
+    return [...document.querySelectorAll(".cell")]
+        .every(cell => cell.innerText !== "");
+}
+
+function resetGame() {
+    document.querySelectorAll(".cell").forEach(btn => {
+        btn.innerText = "";
+        btn.style.backgroundColor = "";
+        btn.style.color = "white";
+    });
+
+    currentPlayer = "X";
+    gameOver = false;
+}
+</script>
